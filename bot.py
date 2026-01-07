@@ -5,11 +5,16 @@ import os
 from dotenv import load_dotenv
 from datetime import date
 import time
+import flask
+from flask import request
+from schema import db_tables
 
 load_dotenv()
 BOT_TOKEN = os.getenv('BOT_TOKEN')
 
 bot = TeleBot(BOT_TOKEN)
+app = flask.Flask(__name__)
+
 
 user_state = {}
 markup = types.ReplyKeyboardMarkup(resize_keyboard=True)
@@ -309,4 +314,19 @@ user_state{
 
 '''
 
-bot.polling()
+@app.route(f"/{BOT_TOKEN}", methods=["POST"])
+def webhook():
+    raw = request.get_data().decode("utf-8")
+    print(f"📦 Raw update: {raw}")  # Log the full payload
+    update = types.Update.de_json(raw)
+    print(f"✅ Parsed update: {update}")  # Log the parsed object
+    bot.process_new_updates([update])
+    return "OK", 200
+
+
+@app.route("/")
+def index():
+    return "Bot is running!", 200
+
+if __name__ == "__main__":
+    app.run(host="0.0.0.0", port=8080)
